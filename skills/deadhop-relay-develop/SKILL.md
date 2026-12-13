@@ -24,19 +24,21 @@ It runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
 `cargo build --release --locked`. CI runs the same on every pull request; run it before you
 push.
 
-- **Coverage is 100% of lines and functions.** Every new line needs a test that reaches it; do
-  not lower the thresholds or exclude code to pass. End-to-end tests over real sockets are in
-  `src/tests.rs`; the binary's exit codes and signals in `tests/binary.rs`.
-- **`--locked`** on the release build means `Cargo.lock` must match `Cargo.toml`: commit it with
-  any dependency change.
-- **Settings** are read in `src/config.rs`, all named `DEADHOP_RELAY_*`, each with a default and
-  a range. A value out of range must stop the relay with a message naming the variable, and a
-  missing whitelist must never open the relay (exit status 2 unless `DEADHOP_RELAY_PUBLIC=on`).
-  Keep those properties when you add a setting, and add it to `deploy/compose.yaml` and
-  `deploy/deadhop-relay.env.example` if operators are likely to set it.
-- **Cheap checks before the signature.** The write policy (`src/state.rs`) refuses by kind,
-  time, whitelist, per-address budget and duplicates before any Schnorr check. Keep new checks
-  in that order so floods stay cheap to refuse.
+Coverage must be 100% of lines and functions. Every new line needs a test that reaches it; do not
+lower the thresholds or exclude code to pass. End-to-end tests over real sockets are in
+`src/tests.rs`, and the binary's exit codes and signals are tested in `tests/binary.rs`.
+
+The release build uses `--locked`, so `Cargo.lock` must match `Cargo.toml`. Commit it with any
+dependency change.
+
+Settings are read in `src/config.rs`. All are named `DEADHOP_RELAY_*`, each with a default and a
+range. A value out of range must stop the relay with a message naming the variable, and a missing
+whitelist must never open the relay (exit status 2 unless `DEADHOP_RELAY_PUBLIC=on`). Keep those
+properties when you add a setting, and add it to `deploy/compose.yaml` and
+`deploy/deadhop-relay.env.example` if operators are likely to set it.
+
+The write policy (`src/state.rs`) refuses by kind, time, whitelist, per-address budget and
+duplicates before any Schnorr check. Keep new checks in that order so floods stay cheap to refuse.
 
 ## The benchmark: never on a desktop
 
@@ -64,23 +66,24 @@ Do not edit the copies in place.
 
 ## Cross-repository notes
 
-- The relay must keep accepting what deadhop sends: ContextVM messages and ephemeral gift wraps
-  (kinds 25910 and 21059), NIP-42 AUTH from the service and from clients, and the dashboard's
-  relay health check (a kind 25910 subscription to a random key, without AUTH, which must not be
-  held). Every message, request or reply, goes only to a connection that proved one of its `p`
-  keys; persistent gift wraps (kind 1059) to or from whitelisted keys are refused. Keep both
-  rules when you change `Writer::may_read` (`src/store.rs`) or the write policy.
-  The deadhop service lives in https://github.com/deadhop/server. To test against it end to
-  end, get the components side by side from a https://github.com/deadhop/stack checkout
-  (`just clone`, `just up` for the regtest stack, `just server`), run your build of
-  `deadhop-relay` with the service's two keys whitelisted, and make it the service's and the
-  dashboard's relay. The regtest stack's own relay is a different, open relay.
-- The repository must build from its own clone: no paths that reach outside it.
+The relay must keep accepting what deadhop sends. That means ContextVM messages and ephemeral gift
+wraps (kinds 25910 and 21059), NIP-42 AUTH from the service and from clients, and the dashboard's
+relay health check (a kind 25910 subscription to a random key, without AUTH, which must not be
+held). Every message, request or reply, goes only to a connection that proved one of its `p`
+keys, and persistent gift wraps (kind 1059) to or from whitelisted keys are refused. Keep both
+rules when you change `Writer::may_read` (`src/store.rs`) or the write policy.
+
+The deadhop service lives in https://github.com/deadhop/server. To test against it end to end, get
+the components side by side from a https://github.com/deadhop/stack checkout (`just clone`,
+`just up` for the regtest stack, `just server`), run your build of `deadhop-relay` with the
+service's two keys whitelisted, and make it the service's and the dashboard's relay. The regtest
+stack's own relay is a different, open relay.
+
+The repository must build from its own clone, with no paths that reach outside it.
 
 ## Docs and pull requests
 
-- The user docs are in https://github.com/deadhop/site under `docs/relay/`. A change to a
-  setting, limit or page needs a matching pull request there; setting names must match
-  `src/config.rs` exactly.
-- Open issues and pull requests in https://github.com/deadhop/relay.
-- Never commit keys (`nsec`) or real whitelists; tests make their own keys.
+The user docs are in https://github.com/deadhop/site under `docs/relay/`. A change to a setting,
+limit or page needs a matching pull request there, and setting names must match `src/config.rs`
+exactly. Open issues and pull requests in https://github.com/deadhop/relay. Never commit keys
+(`nsec`) or real whitelists; tests make their own keys.

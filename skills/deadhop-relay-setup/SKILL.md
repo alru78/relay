@@ -27,30 +27,32 @@ Fetch the Markdown docs for details instead of guessing:
 
 ## Safety rules
 
-- **Whitelist public keys only.** The whitelist takes `npub1…` (or 64 hex) public keys. Never
-  ask for or accept an `nsec`; the relay never needs one.
-- **Keep the operator page on loopback.** It has no sign-in. It listens on `127.0.0.1:7448`; in
-  the Docker image it listens on `0.0.0.0:7448` inside the container, so publish it only as
-  `127.0.0.1:7448:7448`. Reach it from elsewhere over SSH (`ssh -L 7448:127.0.0.1:7448 host`).
-- **No accidental open relay.** Without a whitelisted key and without `DEADHOP_RELAY_PUBLIC=on`
-  the relay exits with status 2. Do not turn on public mode to "make it start"; fix the
-  whitelist.
-- **Trust only your own proxy.** `DEADHOP_RELAY_TRUSTED_PROXIES` must list only the reverse
-  proxy's address. Anything else lets clients fake their address and dodge per-address limits.
+Whitelist public keys only. The whitelist takes `npub1…` (or 64 hex) public keys. Never ask for or
+accept an `nsec`; the relay never needs one.
+
+Keep the operator page on loopback, because it has no sign-in. It listens on `127.0.0.1:7448`. In
+the Docker image it listens on `0.0.0.0:7448` inside the container, so publish it only as
+`127.0.0.1:7448:7448`. Reach it from elsewhere over SSH (`ssh -L 7448:127.0.0.1:7448 host`).
+
+Do not open the relay by accident. Without a whitelisted key and without `DEADHOP_RELAY_PUBLIC=on`
+the relay exits with status 2. Do not turn on public mode to "make it start"; fix the whitelist.
+
+Trust only your own proxy. `DEADHOP_RELAY_TRUSTED_PROXIES` must list only the reverse proxy's
+address. Anything else lets clients fake their address and dodge per-address limits.
 
 ## Decide with the user first
 
-1. **Which keys.** deadhop has two: **invoices** (customers reach it) and **admin** (operators
-   only). Their npubs are in deadhop's data directory (`server.pubkey`, `admin.pubkey`) and at
-   the bottom of the dashboard's **Overview**. For an admin-only relay on the home network,
-   the admin key alone is enough.
-2. **Where it runs.** On the home network next to deadhop (keeps admin traffic off public
-   relays), or on a small VPS as the main relay or a fallback next to public relays.
-3. **How it is reached.** Browsers and deadhop on mainnet need `wss://`, so a TLS proxy with a
-   domain. On mainnet deadhop accepts plain `ws://` only on loopback and on `.onion`, `.i2p`
-   and `.fips` hosts.
-4. **Docker or systemd.** `deploy/` has `compose.yaml`, `deadhop-relay.service`, a `Caddyfile`
-   and `deadhop-relay.env.example`.
+1. Which keys to whitelist. deadhop has two: **invoices** (customers reach it) and **admin**
+   (operators only). Their npubs are in deadhop's data directory (`server.pubkey`,
+   `admin.pubkey`) and at the bottom of the dashboard's **Overview**. For an admin-only relay on
+   the home network, the admin key alone is enough.
+2. Where it runs. On the home network next to deadhop it keeps admin traffic off public relays.
+   On a small VPS it can be the main relay or a fallback next to public relays.
+3. How it is reached. Browsers and deadhop on mainnet need `wss://`, so a TLS proxy with a domain.
+   On mainnet deadhop accepts plain `ws://` only on loopback and on `.onion`, `.i2p` and `.fips`
+   hosts.
+4. Docker or systemd. `deploy/` has `compose.yaml`, `deadhop-relay.service`, a `Caddyfile` and
+   `deadhop-relay.env.example`.
 
 ## Steps
 
@@ -110,16 +112,17 @@ in Docker, the trusted proxy is Traefik's container address. Configs: deployment
 
 ### 4. Point deadhop at it
 
-- **Service:** add `wss://relay.example.com` in the dashboard under **Network › Relays** (or to
-  `DEADHOP_RELAYS`). The service authenticates (NIP-42) on its own when the relay asks. For an
-  admin-only relay, set it as the admin key's relay there, and keep one other relay for the
-  admin key until this one has proved itself.
-- **Dashboard and checkout:** add the same URL to `relays` in the dashboard's `config.json`, or
-  to the relays a checkout passes to `@deadhop/client`. They must answer the relay's NIP-42 AUTH
-  challenge as their own key: a reply reaches only the connection authenticated as the key it
-  is addressed to. With deadhop/stack's Compose file,
-  `config.json` is written at every start: set `DEADHOP_DASHBOARD_RELAYS` (and
-  `DEADHOP_DASHBOARD_ADMIN_RELAYS` for the admin key) in its `.env` instead.
+For the service, add `wss://relay.example.com` in the dashboard under **Network › Relays** (or to
+`DEADHOP_RELAYS`). The service authenticates (NIP-42) on its own when the relay asks. For an
+admin-only relay, set it as the admin key's relay there, and keep one other relay for the admin
+key until this one has proved itself.
+
+For the dashboard and checkout, add the same URL to `relays` in the dashboard's `config.json`, or
+to the relays a checkout passes to `@deadhop/client`. They must answer the relay's NIP-42 AUTH
+challenge as their own key, because a reply reaches only the connection authenticated as the key
+it is addressed to. With deadhop/stack's Compose file, `config.json` is written at every start, so
+set `DEADHOP_DASHBOARD_RELAYS` (and `DEADHOP_DASHBOARD_ADMIN_RELAYS` for the admin key) in its
+`.env` instead.
 
 ## Verify
 
