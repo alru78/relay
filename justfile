@@ -29,3 +29,7 @@ saturate before="v0.3.1":
     git worktree remove --force target/before-src
     docker run --rm --cpus 2 --memory 1g --ulimit nofile=65536:65536 -v "$PWD:/src" -v dhr-bench-target:/target -w /src -e RELAY=/target/before/release/deadhop-relay -e BENCH=/target/bench/release/deadhop-relay-bench rust:1.99 bench/saturate.sh $(date +%F) before
     docker run --rm --cpus 2 --memory 1g --ulimit nofile=65536:65536 -v "$PWD:/src" -v dhr-bench-target:/target -w /src -e RELAY=/target/relay/release/deadhop-relay -e BENCH=/target/bench/release/deadhop-relay-bench rust:1.99 bench/saturate.sh $(date +%F) after
+
+# The prose gate CI runs (needs qc: cargo install --locked --git https://github.com/deadhop/qc --tag v0.1.0)
+prose:
+    qc prose
