@@ -16,6 +16,11 @@ A Nostr relay that carries one deadhop service's traffic and nothing else.
 
 </div>
 
+> [!WARNING]
+> **Beta.** deadhop relay is beta software, and there could be bugs. It has only been tested with
+> small amounts: start small, with sums you can afford to lose. Known problems are in the
+> [open issues](https://github.com/deadhop/relay/issues); please report anything else you find.
+
 [deadhop](https://deadhop.run) has no open port: its service and dashboard talk only through
 Nostr relays, using [ContextVM](https://contextvm.org) (MCP over Nostr). `deadhop-relay` is a
 relay you run for your own service. You give it your service's keys, and it accepts three
