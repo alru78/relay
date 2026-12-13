@@ -24,13 +24,9 @@ A Nostr relay that carries one deadhop service's traffic and nothing else.
 [deadhop](https://deadhop.run) has no open port: its service and dashboard talk only through
 Nostr relays, using [ContextVM](https://contextvm.org) (MCP over Nostr). `deadhop-relay` is a
 relay you run for your own service. You give it your service's keys, and it accepts three
-things:
-
-- **requests to those keys**, from anyone: ContextVM messages and ephemeral gift wraps (kinds
-  25910 and 21059);
-- **answers from those keys**, signed by them or sent on a connection that proved the key with
-  NIP-42 AUTH;
-- **those keys' announcements**.
+things. Anyone may send requests to those keys, as ContextVM messages and ephemeral gift wraps
+(kinds 25910 and 21059). Answers from those keys are accepted when they are signed by them or sent
+on a connection that proved the key with NIP-42 AUTH. The keys' announcements are accepted too.
 
 Everything else is refused before any signature is checked, including persistent gift wraps
 (kind 1059) to or from those keys, so nothing of theirs is kept to decrypt later.
@@ -112,18 +108,18 @@ loopback. Both screenshots are from a regtest run.
 
 ## How it stays up under load
 
-- **Cheap checks first.** Kind, time, whitelist, per-address budget and duplicates are checked
-  before the Schnorr signature.
-- **Indexed fan-out.** An event visits only the subscriptions of its author and recipients, and
-  every subscription must name `#p` or `authors`.
-- **No one waits on a socket.** Each connection has its own writer task and a queue measured in
-  bytes; a reader that falls behind is cut off alone.
-- **Room kept for the service.** A connection over the total or per-address limit goes on
-  probation: it stays only if it authenticates as a whitelisted key within 5 seconds.
-- **Held, not lost.** Requests that arrive while the service is reconnecting are held for 30
-  seconds (up to 1,000 of them) and delivered when it subscribes again.
-- **Push back instead of dropping.** When the service falls behind, new requests to it are
-  refused with `rate-limited:` rather than accepted and lost.
+The relay checks kind, time, whitelist, per-address budget and duplicates before it verifies the
+Schnorr signature, so the cheap checks run first. Fan-out is indexed: an event visits only the
+subscriptions of its author and recipients, and every subscription must name `#p` or `authors`.
+
+No one waits on a socket. Each connection has its own writer task and a queue measured in bytes,
+and a reader that falls behind is cut off alone. To keep room for the service, a connection over
+the total or per-address limit goes on probation. It stays only if it authenticates as a
+whitelisted key within 5 seconds.
+
+Requests that arrive while the service is reconnecting are held for 30 seconds (up to 1,000 of
+them) and delivered when it subscribes again. When the service falls behind, the relay pushes
+back: new requests to it are refused with `rate-limited:` rather than accepted and lost.
 
 ## Documentation
 
