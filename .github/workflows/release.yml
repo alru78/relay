@@ -2,7 +2,8 @@
 # Cargo.toml, and the commit must be on main. This builds the Dockerfile on
 # native amd64 and arm64 runners, publishes one multi-arch image to
 # ghcr.io/deadhop/relay tagged X.Y.Z and X.Y,
-# and makes a GitHub Release whose body ends with the image pinned by digest.
+# and makes a GitHub Release whose body starts with the image pinned by digest
+# (`image: …`), followed by GitHub's generated notes.
 #
 # Run it by hand (Actions → release → Run workflow) for a dry run: it builds
 # the image for both platforms and pushes nothing, as it does on a pull
